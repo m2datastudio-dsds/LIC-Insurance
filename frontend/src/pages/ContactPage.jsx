@@ -25,11 +25,11 @@ function ContactPage() {
     <div className="page-shell contact-layout">
       <div>
         <h1>Contact Agent</h1>
-        <p><strong>Agent Name:</strong> Amit Sharma</p>
-        <p><strong>Mobile:</strong> +91 98765 43210</p>
-        <p><strong>Email:</strong> amit@licagent.example</p>
-        <p><strong>WhatsApp:</strong> +91 98765 43210</p>
-        <p><strong>Location:</strong> Bengaluru, India</p>
+        <p><strong>Agent Name:</strong> K PONRANGAM</p>
+        <p><strong>Mobile:</strong> +91 93815 04133</p>
+        <p><strong>Email:</strong> ponrangam1964@gmail.com</p>
+        <p><strong>WhatsApp:</strong> +91 93815 04133</p>
+        <p><strong>Address:</strong> 2/9, 9th Street, Samayapuram Nagar, Porur, Chennai - 600116</p>
       </div>
 
       <form className="form-card" onSubmit={submit}>
