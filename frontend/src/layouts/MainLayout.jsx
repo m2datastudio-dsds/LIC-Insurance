@@ -5,7 +5,7 @@ import api from '../services/api';
 
 function MainLayout() {
   const location = useLocation();
-  const [contact, setContact] = useState({ phone: '+91 98765 43210', email: 'amit@licagent.example' });
+  const [contact, setContact] = useState({ phone: '+91 93815 04133', email: 'ponrangam1964@gmail.com' });
   const [notificationCount, setNotificationCount] = useState(0);
   const adminToken = localStorage.getItem('adminToken');
   const insuranceTheme = location.pathname.includes('real-estate') ? 'real-estate-theme' : location.pathname.startsWith('/health-insurance') ? 'health-site-theme' : location.pathname.startsWith('/life-insurance') ? 'life-site-theme' : '';
