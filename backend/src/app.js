@@ -24,8 +24,28 @@ dotenv.config();
 const app = express();
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 
+// GoDaddy terminates HTTPS at a reverse proxy and forwards the original client
+// address in X-Forwarded-For. Trust that first proxy so express-rate-limit can
+// identify clients correctly without raising ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
+app.set('trust proxy', 1);
+
 app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }));
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      // The site uses remote product and marketing images from Unsplash and
+      // stores uploaded images in Cloudinary. Helmet otherwise defaults to
+      // `img-src 'self' data:`, which makes browsers block those valid URLs.
+      imgSrc: [
+        "'self'",
+        'data:',
+        'blob:',
+        'https://images.unsplash.com',
+        'https://res.cloudinary.com',
+      ],
+    },
+  },
+}));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.resolve(currentDirectory, '../uploads'), {
