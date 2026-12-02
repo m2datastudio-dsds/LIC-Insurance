@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { createAuthenticatedApi } from '../services/api';
 import { ArrowLeft, Building2, Camera, Download, Eye, ImagePlus, LogOut, Mail, Pencil, Plus, Trash2, Video, X } from 'lucide-react';
 
-const blank = { title: '', propertyType: 'Apartment', listingType: 'SALE', status: 'AVAILABLE', price: '', location: '', address: '', bedrooms: '', bathrooms: '', area: '', areaUnit: 'sq ft', description: '', amenities: '', media: [], contactName: '', contactPhone: '', isFeatured: false, isActive: true };
+const blank = { title: '', propertyType: 'Apartment', listingType: 'SALE', status: 'AVAILABLE', price: '', pricePerSqFt: '', location: '', address: '', bedrooms: '', bathrooms: '', area: '', areaUnit: 'sq ft', description: '', amenities: '', media: [], contactName: '', contactPhone: '', isFeatured: false, isActive: true };
 
 export default function AdminRealEstatePage() {
   const navigate = useNavigate();
@@ -35,7 +35,7 @@ export default function AdminRealEstatePage() {
       setProperties(rows);
       if (editId) {
         const item = rows.find((row) => row.id === editId);
-        if (item) setForm({ ...blank, ...item, price: String(item.price), amenities: Array.isArray(item.amenities) ? item.amenities.join('\n') : '' });
+        if (item) setForm({ ...blank, ...item, price: String(item.price), pricePerSqFt: item.area ? String(Math.round(Number(item.price) / Number(item.area))) : '', amenities: Array.isArray(item.amenities) ? item.amenities.join('\n') : '' });
       }
     } catch (error) {
       if ([401, 403].includes(error.response?.status)) navigate('/admin/login');
@@ -46,6 +46,8 @@ export default function AdminRealEstatePage() {
   useEffect(() => { if (!token) navigate('/admin/login'); else load(); }, [load, navigate, token]);
 
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const setArea = (value) => setForm((current) => ({ ...current, area: value, price: value && current.pricePerSqFt ? String(Number(value) * Number(current.pricePerSqFt)) : current.price }));
+  const setPricePerSqFt = (value) => setForm((current) => ({ ...current, pricePerSqFt: value, price: value && current.area ? String(Number(value) * Number(current.area)) : current.price }));
   const addPhotos = (files) => {
     const selected = [...files].slice(0, 15 - photoFiles.length);
     setPhotoFiles((current) => [...current, ...selected]);
@@ -147,7 +149,8 @@ export default function AdminRealEstatePage() {
         const uploadedVideo = uploaded.some((item) => item.type === 'video');
         media = [...(uploadedVideo ? media.filter((item) => item.type !== 'video') : media), ...uploaded];
       }
-      const payload = { ...form, media, amenities: form.amenities.split('\n').map((x) => x.trim()).filter(Boolean) };
+      const { pricePerSqFt: _pricePerSqFt, ...propertyFields } = form;
+      const payload = { ...propertyFields, media, amenities: form.amenities.split('\n').map((x) => x.trim()).filter(Boolean) };
       if (editId) await client.put(`/properties/${editId}`, payload); else await client.post('/properties', payload);
       navigate('/admin/real-estate');
     } catch (error) { setMessage(error.response?.data?.message || 'Unable to save property.'); }
@@ -174,13 +177,14 @@ export default function AdminRealEstatePage() {
           <label>Property type<select value={form.propertyType} onChange={(e) => set('propertyType', e.target.value)}><option>Apartment</option><option>Villa</option><option>House</option><option>Plot</option><option>Commercial</option><option>Office</option><option>Shop</option></select></label>
           <label>Listing type<select value={form.listingType} onChange={(e) => set('listingType', e.target.value)}><option value="SALE">For Sale</option><option value="RENT">For Rent</option></select></label>
           <label>Status<select value={form.status} onChange={(e) => set('status', e.target.value)}><option value="AVAILABLE">Available</option><option value="SOLD">Sold</option><option value="RENTED">Rented</option></select></label>
-          <label>Price (₹)<input required min="0" type="number" value={form.price} onChange={(e) => set('price', e.target.value)}/></label>
+          <label>Amount per sq ft (₹)<input min="0" step="0.01" type="number" placeholder="Example: 3000" value={form.pricePerSqFt} onChange={(e) => setPricePerSqFt(e.target.value)}/><small>Multiplied by the property area</small></label>
+          <label>Total sq ft<input min="0" step="0.01" type="number" placeholder="Example: 1000" value={form.area ?? ''} onChange={(e) => setArea(e.target.value)}/><small>Total property area used for calculation</small></label>
+          <label>Area unit<select value={form.areaUnit} onChange={(e) => set('areaUnit', e.target.value)}><option>sq ft</option><option>sq m</option><option>acre</option><option>cent</option></select></label>
+          <label>Calculated property amount (₹)<input required min="0" type="number" value={form.price} onChange={(e) => set('price', e.target.value)}/><small>{form.area && form.pricePerSqFt ? `${form.area} × ₹${form.pricePerSqFt} = ${money(form.price)}` : 'Enter rate and total sq ft to calculate automatically'}</small></label>
           <label>Location<input required placeholder="City / locality" value={form.location} onChange={(e) => set('location', e.target.value)}/></label>
           <label className="wide">Full address<input value={form.address} onChange={(e) => set('address', e.target.value)}/></label>
           <label>Bedrooms<input min="0" type="number" value={form.bedrooms ?? ''} onChange={(e) => set('bedrooms', e.target.value)}/></label>
           <label>Bathrooms<input min="0" type="number" value={form.bathrooms ?? ''} onChange={(e) => set('bathrooms', e.target.value)}/></label>
-          <label>Area<input min="0" step="0.01" type="number" value={form.area ?? ''} onChange={(e) => set('area', e.target.value)}/></label>
-          <label>Area unit<select value={form.areaUnit} onChange={(e) => set('areaUnit', e.target.value)}><option>sq ft</option><option>sq m</option><option>acre</option><option>cent</option></select></label>
           <label className="wide">Description<textarea rows="5" value={form.description || ''} onChange={(e) => set('description', e.target.value)}/></label>
           <label className="wide">Amenities <small>One per line</small><textarea rows="4" value={form.amenities} onChange={(e) => set('amenities', e.target.value)}/></label>
           <label>Contact name<input value={form.contactName || ''} onChange={(e) => set('contactName', e.target.value)}/></label>

@@ -1,14 +1,19 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Bell, Mail, Menu, Phone } from 'lucide-react';
+import { Bell, Mail, Menu, Phone, X } from 'lucide-react';
 import api from '../services/api';
 
 function MainLayout() {
   const location = useLocation();
   const [contact, setContact] = useState({ phone: '+91 93815 04133', email: 'ponrangam1964@gmail.com' });
   const [notificationCount, setNotificationCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const adminToken = localStorage.getItem('adminToken');
   const insuranceTheme = location.pathname.includes('real-estate') ? 'real-estate-theme' : location.pathname.startsWith('/health-insurance') ? 'health-site-theme' : location.pathname.startsWith('/life-insurance') ? 'life-site-theme' : '';
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname]);
   useEffect(() => {
     api.get('/agent-profile').then((response) => {
       const profile = response.data.data || {};
@@ -42,12 +47,17 @@ function MainLayout() {
           <img className="star-full-logo" src="/star-health-watermark.svg" alt="Star Health Insurance" />
         </Link>
 
-        <nav className="main-nav">
-          <Link to="/">Home</Link>
-          <Link to="/life-insurance">Life Insurance</Link>
-          <Link to="/health-insurance">Health Insurance</Link>
-          <Link to="/real-estate">Real Estate</Link>
-          <Link to="/about">About</Link>
+        <nav className={`main-nav ${menuOpen ? 'open' : ''}`} aria-label="Main navigation">
+          <Link to="/" onClick={() => setMenuOpen(false)}>Home</Link>
+          <Link to="/life-insurance" onClick={() => setMenuOpen(false)}>Life Insurance</Link>
+          <Link to="/health-insurance" onClick={() => setMenuOpen(false)}>Health Insurance</Link>
+          <Link to="/real-estate" onClick={() => setMenuOpen(false)}>Real Estate</Link>
+          <Link to="/about" onClick={() => setMenuOpen(false)}>About</Link>
+          <Link className="mobile-nav-enquire" to="/contact" onClick={() => setMenuOpen(false)}>Enquire Now</Link>
+          <div className="mobile-nav-contact">
+            <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}><Phone size={17}/>{contact.phone}</a>
+            <a href={`mailto:${contact.email}`}><Mail size={17}/>{contact.email}</a>
+          </div>
         </nav>
 
         <div className="nav-actions">
@@ -56,7 +66,7 @@ function MainLayout() {
             <a className="header-contact-link" href={`mailto:${contact.email}`}><Mail size={15}/><span>{contact.email}</span></a>
           </div>
           <Link className="btn btn-primary btn-small" to="/contact">Enquire Now</Link>
-          <button className="menu-btn" aria-label="Open menu"><Menu size={18} /></button>
+          <button className="menu-btn" type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>
           <span className="notification-bell" aria-label={adminToken ? `${notificationCount} new enquiries` : 'Notifications'} title={adminToken ? `${notificationCount} new enquiries` : 'Notifications'}><Bell size={21}/>{adminToken && notificationCount > 0 && <span>{notificationCount > 99 ? '99+' : notificationCount}</span>}</span>
         </div>
       </header>
