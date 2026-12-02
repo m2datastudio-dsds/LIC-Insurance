@@ -53,7 +53,6 @@ function MainLayout() {
           <Link to="/health-insurance" onClick={() => setMenuOpen(false)}>Health Insurance</Link>
           <Link to="/real-estate" onClick={() => setMenuOpen(false)}>Real Estate</Link>
           <Link to="/about" onClick={() => setMenuOpen(false)}>About</Link>
-          <Link className="mobile-nav-enquire" to="/contact" onClick={() => setMenuOpen(false)}>Enquire Now</Link>
           <div className="mobile-nav-contact">
             <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}><Phone size={17}/>{contact.phone}</a>
             <a href={`mailto:${contact.email}`}><Mail size={17}/>{contact.email}</a>
