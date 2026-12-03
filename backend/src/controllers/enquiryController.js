@@ -9,8 +9,16 @@ export const createEnquiry = async (req, res) => {
         userId: req.user?.id || null,
         status: req.body.status || 'NEW',
     });
-    try { await sendEnquiryNotification({ ...enquiry, name: req.user?.name, email: enquiry.email || req.user?.email, mobile: enquiry.mobile || req.user?.mobile }); }
-    catch (emailError) { console.error('Customer enquiry email failed:', emailError.message); }
+    try {
+      await sendEnquiryNotification({
+        ...enquiry,
+        name: enquiry.customerName || req.user?.name,
+        email: enquiry.email || req.user?.email,
+        mobile: enquiry.mobile || req.user?.mobile,
+      });
+    } catch (emailError) {
+      console.error('Admin enquiry notification failed:', emailError.message);
+    }
     return sendSuccess(res, 'Enquiry created successfully', enquiry, 201);
   } catch (error) {
     return sendError(res, 'Failed to create enquiry', 500, error.message);

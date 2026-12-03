@@ -6,7 +6,7 @@ export const createContactMessage = async (req, res) => {
   try {
     const message = await createRow('ContactMessages', { ...req.body, status: req.body.status || 'NEW' });
     try { await sendEnquiryNotification(message); }
-    catch (emailError) { console.error('Contact enquiry email failed:', emailError.message); }
+    catch (emailError) { console.error('Admin contact notification failed:', emailError.message); }
     return sendSuccess(res, 'Contact message sent successfully', message, 201);
   } catch (error) {
     return sendError(res, 'Failed to send message', 500, error.message);

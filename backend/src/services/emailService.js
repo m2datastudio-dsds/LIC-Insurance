@@ -10,7 +10,7 @@ const escapeHtml = (value = '') => String(value)
 
 const gmailUser = process.env.GMAIL_USER?.trim();
 const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
-const notificationEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || gmailUser;
+const notificationEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
 
 const transporter = gmailUser && gmailAppPassword
   ? nodemailer.createTransport({
@@ -21,7 +21,7 @@ const transporter = gmailUser && gmailAppPassword
 
 export async function sendEnquiryNotification(enquiry) {
   if (!transporter || !notificationEmail) {
-    console.warn('Email notification skipped: Gmail SMTP settings are not configured.');
+    console.warn('Email notification skipped: GMAIL_USER, GMAIL_APP_PASSWORD, or ADMIN_NOTIFICATION_EMAIL is not configured.');
     return { sent: false, reason: 'not_configured' };
   }
 
