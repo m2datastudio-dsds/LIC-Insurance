@@ -16,7 +16,9 @@ function ContactPage() {
       setForm(emptyForm);
       setStatus('Your enquiry was sent successfully.');
     } catch (error) {
-      setStatus(error.response?.data?.message || 'Unable to send your enquiry. Please try again.');
+      setStatus(error.response?.data?.message || (error.request
+        ? 'Unable to connect to the server. Please try again shortly.'
+        : 'Unable to send your enquiry. Please try again.'));
     } finally { setSending(false); }
   };
 

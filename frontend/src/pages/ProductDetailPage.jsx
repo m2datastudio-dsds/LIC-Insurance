@@ -151,6 +151,37 @@ const staticLifeInsuranceCatalog = {
 function ProductDetailPage() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
+  const [enquiryStatus, setEnquiryStatus] = useState('');
+  const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+
+  const submitEnquiry = async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    setSubmittingEnquiry(true);
+    setEnquiryStatus('');
+
+    const data = Object.fromEntries(new FormData(formElement).entries());
+    const details = Object.entries(data)
+      .filter(([key, value]) => !['name', 'mobile', 'email', 'message'].includes(key) && value)
+      .map(([key, value]) => `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase())}: ${value}`);
+    const message = [data.message, ...details].filter(Boolean).join('\n');
+
+    try {
+      await api.post('/contact', {
+        name: data.name,
+        mobile: data.mobile,
+        email: data.email,
+        subject: `Product enquiry: ${product.name}`,
+        message: message || `I am interested in ${product.name}.`,
+      });
+      formElement.reset();
+      setEnquiryStatus('Your enquiry was submitted successfully.');
+    } catch (error) {
+      setEnquiryStatus(error.response?.data?.message || 'Unable to submit your enquiry. Please try again.');
+    } finally {
+      setSubmittingEnquiry(false);
+    }
+  };
 
   useEffect(() => {
     const staticProduct = staticLifeInsuranceCatalog[id] || healthProductCatalog[id];
@@ -267,28 +298,29 @@ function ProductDetailPage() {
         </div>
 
         <div className="right-column form-column">
-          <div className="enquiry-form-card">
+          <form className="enquiry-form-card" onSubmit={submitEnquiry}>
             <h3>Interested in this Plan?</h3>
             <div className="form-fields">
               <div className="field-group">
                 <label>Full Name</label>
-                <input type="text" placeholder="John Doe" />
+                <input name="name" type="text" placeholder="John Doe" required />
               </div>
               <div className="field-group">
                 <label>Mobile Number</label>
-                <input type="text" placeholder="+91 97865 43210" />
+                <input name="mobile" type="text" placeholder="+91 97865 43210" required />
               </div>
               <div className="field-group">
                 <label>Email Address</label>
-                <input type="email" placeholder="john@example.com" />
+                <input name="email" type="email" placeholder="john@example.com" />
               </div>
               <div className="field-group">
                 <label>Age</label>
-                <input type="text" placeholder="30" />
+                <input name="age" type="text" placeholder="30" />
               </div>
             </div>
-            <button className="btn btn-primary full-width-btn">Get Quote</button>
-          </div>
+            {enquiryStatus && <p className="form-status" role="status">{enquiryStatus}</p>}
+            <button type="submit" className="btn btn-primary full-width-btn" disabled={submittingEnquiry}>{submittingEnquiry ? 'Submitting…' : 'Get Quote'}</button>
+          </form>
         </div>
       </section>
     </>
@@ -340,32 +372,32 @@ function ProductDetailPage() {
           </ul>
         </div>
 
-        <div className="enquiry-form-card">
+        <form className="enquiry-form-card" onSubmit={submitEnquiry}>
           <h3>Enquire for a Policy</h3>
           <div className="two-col-form">
             <div className="field-group">
               <label>Full Name</label>
-              <input type="text" placeholder="John Doe" />
+              <input name="name" type="text" placeholder="John Doe" required />
             </div>
             <div className="field-group">
               <label>Mobile Number</label>
-              <input type="text" placeholder="+91 97865 43210" />
+              <input name="mobile" type="text" placeholder="+91 97865 43210" required />
             </div>
             <div className="field-group">
               <label>Email Address</label>
-              <input type="email" placeholder="john@example.com" />
+              <input name="email" type="email" placeholder="john@example.com" />
             </div>
             <div className="field-group">
               <label>Age</label>
-              <input type="text" placeholder="30" />
+              <input name="age" type="text" placeholder="30" />
             </div>
             <div className="field-group">
               <label>City</label>
-              <input type="text" placeholder="Mumbai" />
+              <input name="city" type="text" placeholder="Mumbai" />
             </div>
             <div className="field-group">
               <label>Family Members to Cover</label>
-              <select defaultValue="Self">
+              <select name="familyMembers" defaultValue="Self">
                 <option>Self</option>
                 <option>Self + Spouse</option>
                 <option>Family</option>
@@ -373,7 +405,7 @@ function ProductDetailPage() {
             </div>
             <div className="field-group wide">
               <label>Expected Coverage (€)</label>
-              <select defaultValue="5 Lakhs">
+              <select name="expectedCoverage" defaultValue="5 Lakhs">
                 <option>5 Lakhs</option>
                 <option>10 Lakhs</option>
                 <option>20 Lakhs</option>
@@ -381,12 +413,13 @@ function ProductDetailPage() {
             </div>
             <div className="field-group wide">
               <label>Message (Optional)</label>
-              <textarea placeholder="Any specific requirements..." rows="4" />
+              <textarea name="message" placeholder="Any specific requirements..." rows="4" />
             </div>
           </div>
 
-          <button className="btn btn-primary full-width-btn">Submit Enquiry</button>
-        </div>
+          {enquiryStatus && <p className="form-status" role="status">{enquiryStatus}</p>}
+          <button type="submit" className="btn btn-primary full-width-btn" disabled={submittingEnquiry}>{submittingEnquiry ? 'Submitting…' : 'Submit Enquiry'}</button>
+        </form>
       </section>
 
       <section className="plan-section">
@@ -473,7 +506,7 @@ function ProductDetailPage() {
       </section>
 
       <section className="register-interest" id="enquiry-form">
-        <div className="register-inner">
+        <form className="register-inner" onSubmit={submitEnquiry}>
           <h2>Register Your Interest</h2>
           <p>Provide your requirements and our real estate specialists will contact you with tailored property returns.</p>
 
@@ -483,19 +516,19 @@ function ProductDetailPage() {
               <div className="form-group-grid">
                 <div className="field-group">
                   <label>Full Name</label>
-                  <input type="text" placeholder="John Doe" />
+                  <input name="name" type="text" placeholder="John Doe" required />
                 </div>
                 <div className="field-group">
                   <label>Mobile Number</label>
-                  <input type="text" placeholder="+1 (555) 300-3000" />
+                  <input name="mobile" type="text" placeholder="+1 (555) 300-3000" required />
                 </div>
                 <div className="field-group">
                   <label>Email Address</label>
-                  <input type="email" placeholder="john@example.com" />
+                  <input name="email" type="email" placeholder="john@example.com" />
                 </div>
                 <div className="field-group">
                   <label>Age</label>
-                  <input type="text" placeholder="30" />
+                  <input name="age" type="text" placeholder="30" />
                 </div>
               </div>
             </div>
@@ -505,7 +538,7 @@ function ProductDetailPage() {
               <div className="form-group-grid">
                 <div className="field-group">
                   <label>Property Type</label>
-                  <select defaultValue="">
+                  <select name="propertyType" defaultValue="">
                     <option value="">Select Type</option>
                     <option>Residential</option>
                     <option>Commercial</option>
@@ -514,7 +547,7 @@ function ProductDetailPage() {
                 </div>
                 <div className="field-group">
                   <label>Purpose</label>
-                  <select defaultValue="">
+                  <select name="purpose" defaultValue="">
                     <option value="">Select Purpose</option>
                     <option>Investment</option>
                     <option>Residence</option>
@@ -523,22 +556,23 @@ function ProductDetailPage() {
                 </div>
                 <div className="field-group">
                   <label>Estimated Budget</label>
-                  <input type="text" placeholder="e.g. $500k - $1M" />
+                  <input name="estimatedBudget" type="text" placeholder="e.g. $500k - $1M" />
                 </div>
                 <div className="field-group">
                   <label>Preferred Location</label>
-                  <input type="text" placeholder="City or Region" />
+                  <input name="preferredLocation" type="text" placeholder="City or Region" />
                 </div>
               </div>
               <div className="field-group-full">
                 <label>Specific Requirements or Message</label>
-                <textarea placeholder="Please provide any specific details about your property requirements..." rows="5" />
+                <textarea name="message" placeholder="Please provide any specific details about your property requirements..." rows="5" />
               </div>
             </div>
           </div>
 
-          <button className="btn btn-primary btn-submit">Submit Enquiry</button>
-        </div>
+          {enquiryStatus && <p className="form-status" role="status">{enquiryStatus}</p>}
+          <button type="submit" className="btn btn-primary btn-submit" disabled={submittingEnquiry}>{submittingEnquiry ? 'Submitting…' : 'Submit Enquiry'}</button>
+        </form>
       </section>
     </>
   );

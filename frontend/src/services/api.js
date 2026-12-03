@@ -1,8 +1,14 @@
 import axios from 'axios';
 
-const configuredUrl =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
+const environmentUrl = import.meta.env.VITE_API_URL?.trim();
+const isLocalUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(environmentUrl || '');
+
+// A localhost URL embedded in a production bundle points at the visitor's
+// computer, not this application's backend. Production is served by Express,
+// so its API is always available at the same-origin /api path.
+const configuredUrl = import.meta.env.PROD && isLocalUrl
+  ? '/api'
+  : environmentUrl || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 
 export const API_BASE_URL = configuredUrl.replace(/\/$/, '');
 
