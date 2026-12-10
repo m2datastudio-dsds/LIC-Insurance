@@ -7,7 +7,7 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "setup:admin": "node config/create-google-sheets-admin.js",
-    "test:gmail": "node config/test-gmail.js"
+    "test:email": "node config/test-email.js"
   },
   "keywords": [],
   "author": "",

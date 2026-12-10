@@ -3,8 +3,8 @@ import { verifyEmailConnection } from '../src/services/emailService.js';
 
 try {
   await verifyEmailConnection();
-  console.log('Gmail SMTP connection successful.');
+  console.log('GoDaddy HTTP email gateway configuration is valid.');
 } catch (error) {
-  console.error('Gmail SMTP connection failed:', error.message);
+  console.error('GoDaddy HTTP email gateway configuration is invalid:', error.message);
   process.exit(1);
 }

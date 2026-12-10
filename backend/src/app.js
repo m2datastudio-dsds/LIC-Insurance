@@ -23,13 +23,26 @@ dotenv.config();
 
 const app = express();
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const allowedOrigins = new Set([
+  process.env.FRONTEND_URL,
+  ...(process.env.CORS_ORIGINS || '').split(','),
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+].map((origin) => origin?.trim()).filter(Boolean));
 
 // GoDaddy terminates HTTPS at a reverse proxy and forwards the original client
 // address in X-Forwarded-For. Trust that first proxy so express-rate-limit can
 // identify clients correctly without raising ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
 app.set('trust proxy', 1);
 
-app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }));
+app.use(cors({
+  origin(origin, callback) {
+    // Requests without an Origin header are server-to-server or same-origin.
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error(`CORS origin not allowed: ${origin}`));
+  },
+  credentials: true,
+}));
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {

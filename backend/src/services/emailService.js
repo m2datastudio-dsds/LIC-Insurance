@@ -8,11 +8,12 @@ const escapeHtml = (value = '') => String(value)
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#039;');
 
+const notificationEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
+const gatewayUrl = process.env.EMAIL_GATEWAY_URL?.trim()
+  || 'http://127.0.0.1:2525/api/email/send';
 const gmailUser = process.env.GMAIL_USER?.trim();
 const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
-const notificationEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
-
-const transporter = gmailUser && gmailAppPassword
+const gmailTransporter = gmailUser && gmailAppPassword
   ? nodemailer.createTransport({
       service: 'gmail',
       auth: { user: gmailUser, pass: gmailAppPassword },
@@ -20,8 +21,8 @@ const transporter = gmailUser && gmailAppPassword
   : null;
 
 export async function sendEnquiryNotification(enquiry) {
-  if (!transporter || !notificationEmail) {
-    console.warn('Email notification skipped: GMAIL_USER, GMAIL_APP_PASSWORD, or ADMIN_NOTIFICATION_EMAIL is not configured.');
+  if (!notificationEmail) {
+    console.warn('Email notification skipped: ADMIN_NOTIFICATION_EMAIL is not configured.');
     return { sent: false, reason: 'not_configured' };
   }
 
@@ -30,20 +31,52 @@ export async function sendEnquiryNotification(enquiry) {
   const message = enquiry.message || enquiry.question || '';
   const replyTo = enquiry.email || undefined;
 
-  const info = await transporter.sendMail({
-    from: `LIC Insurance Website <${gmailUser}>`,
-    to: notificationEmail,
-    replyTo,
+  const email = {
     subject: `[LIC Website] ${subject}`,
     text: `New enquiry received\n\nName: ${name}\nEmail: ${enquiry.email || '-'}\nMobile: ${enquiry.mobile || '-'}\nSubject: ${subject}\n\nMessage:\n${message}`,
     html: `<h2>New website enquiry</h2><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(enquiry.email || '-')}</p><p><strong>Mobile:</strong> ${escapeHtml(enquiry.mobile || '-')}</p><p><strong>Subject:</strong> ${escapeHtml(subject)}</p><p><strong>Message:</strong></p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
-  });
+    replyTo,
+  };
 
-  return { sent: true, messageId: info.messageId };
+  let response;
+  try {
+    response = await fetch(gatewayUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({ ...email, to: [notificationEmail] }),
+    });
+  } catch (gatewayError) {
+    if (!gmailTransporter) throw gatewayError;
+
+    console.info('GoDaddy email gateway is unavailable; using Gmail SMTP fallback.');
+    const info = await gmailTransporter.sendMail({
+      ...email,
+      from: `LIC Insurance Website <${gmailUser}>`,
+      to: notificationEmail,
+    });
+    return { sent: true, messageId: info.messageId, transport: 'gmail' };
+  }
+
+  const responseText = await response.text();
+  let result;
+  try {
+    result = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    result = { message: responseText };
+  }
+
+  if (!response.ok || result.success === false) {
+    const detail = result.error || result.message || `HTTP ${response.status}`;
+    throw new Error(`GoDaddy email gateway failed: ${detail}`);
+  }
+
+  return { sent: true, messageId: result.messageId, transport: 'godaddy' };
 }
 
 export async function verifyEmailConnection() {
-  if (!transporter) throw new Error('GMAIL_USER and GMAIL_APP_PASSWORD must be configured');
-  await transporter.verify();
+  if (!notificationEmail) throw new Error('ADMIN_NOTIFICATION_EMAIL must be configured');
+  new URL(gatewayUrl);
+  if (gmailTransporter) await gmailTransporter.verify();
   return true;
 }
