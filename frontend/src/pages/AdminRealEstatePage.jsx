@@ -164,7 +164,10 @@ export default function AdminRealEstatePage() {
       const payload = { ...propertyFields, media, amenities: form.amenities.split('\n').map((x) => x.trim()).filter(Boolean) };
       if (editId) await client.put(`/properties/${editId}`, payload); else await client.post('/properties', payload);
       navigate('/admin/real-estate', { state: { toast: editId ? 'Property updated successfully.' : 'Property added successfully.' } });
-    } catch (error) { setMessage(error.response?.data?.message || 'Unable to save property.'); }
+    } catch (error) {
+      const response = error.response?.data;
+      setMessage(response?.details ? `${response.message} ${response.details}` : response?.message || 'Unable to save property.');
+    }
     finally { setSaving(false); }
   };
   const remove = async (id) => {

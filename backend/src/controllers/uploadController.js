@@ -54,6 +54,7 @@ export const uploadProductImage = async (req, res) => {
     const image = await uploadToGoogleDrive(req.file);
     return res.status(201).json({ success: true, message: 'Image uploaded successfully', data: { imageUrl: image.url, fileId: image.fileId } });
   } catch (error) {
+    console.error('Google Drive product image upload failed:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to upload image to Google Drive.', details: error.message });
   }
 };
@@ -64,6 +65,7 @@ export const uploadPropertyMedia = async (req, res) => {
     const media = await uploadFiles(req.files);
     return res.status(201).json({ success: true, message: 'Media uploaded successfully', data: media });
   } catch (error) {
+    console.error('Google Drive property media upload failed:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to upload media to Google Drive.', details: error.message });
   }
 };
