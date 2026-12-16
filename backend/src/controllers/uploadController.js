@@ -3,6 +3,10 @@ import drive from '../config/googleDrive.js';
 
 const driveFileIdPattern = /^[A-Za-z0-9_-]+$/;
 
+function responseHeader(headers, name) {
+  return headers?.get?.(name) ?? headers?.[name] ?? headers?.[name.toLowerCase()];
+}
+
 export const serveDriveFile = async (req, res) => {
   const { fileId } = req.params;
   if (!driveFileIdPattern.test(fileId)) {
@@ -12,7 +16,7 @@ export const serveDriveFile = async (req, res) => {
   try {
     const metadata = await drive.files.get({
       fileId,
-      fields: 'name,mimeType',
+      fields: 'name,mimeType,size',
       supportsAllDrives: true,
     });
     const range = req.headers.range;
@@ -24,10 +28,15 @@ export const serveDriveFile = async (req, res) => {
     res.status(response.status);
     res.setHeader('Content-Type', metadata.data.mimeType || 'application/octet-stream');
     res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Accept-Ranges', responseHeader(response.headers, 'accept-ranges') || 'bytes');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(metadata.data.name || fileId)}"`);
-    for (const header of ['content-length', 'content-range', 'accept-ranges']) {
-      const value = response.headers[header];
+    for (const header of ['content-length', 'content-range']) {
+      const value = responseHeader(response.headers, header);
       if (value) res.setHeader(header, value);
+    }
+    if (!responseHeader(response.headers, 'content-length') && metadata.data.size && !range) {
+      res.setHeader('Content-Length', metadata.data.size);
     }
     response.data.on('error', (error) => res.destroy(error));
     return response.data.pipe(res);

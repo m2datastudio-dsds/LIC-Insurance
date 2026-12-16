@@ -384,6 +384,7 @@ body.health-body-theme .star-full-logo { display:block; }
 .notification-bell { position:relative; z-index:2; width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border:1px solid #cbd8e5; border-radius:50%; background:#fff; color:#075a9c; box-shadow:0 4px 12px rgba(16,42,67,.1); cursor:default; user-select:none; }
 .notification-bell span { position:absolute; top:-6px; right:-6px; min-width:21px; height:21px; padding:0 5px; display:grid; place-items:center; border:2px solid #fff; border-radius:12px; background:#d7263d; color:#fff; font-size:.67rem; font-weight:800; }
 .form-status { padding:10px 12px; border-radius:7px; background:#eaf7ef; color:#17653a; font-weight:700; }
+.form-status-error { background:#fdecec; color:#a12622; }
 
 .admin-inbox-page { max-width:1180px; }
 .admin-inbox-header { display:flex; justify-content:space-between; align-items:center; gap:24px; margin-bottom:10px; }

@@ -1,22 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../services/api';
 
 const emptyForm = { name: '', mobile: '', email: '', subject: '', message: '' };
 
 function ContactPage() {
-  const [form, setForm] = useState(emptyForm);
-  const [status, setStatus] = useState('');
+  const location = useLocation();
+  const selectedService = location.state?.service || '';
+  const [form, setForm] = useState(() => ({
+    ...emptyForm,
+    subject: selectedService ? `Service enquiry: ${selectedService}` : '',
+  }));
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const submit = async (event) => {
     event.preventDefault();
-    setSending(true); setStatus('');
+    setSending(true); setError(''); setToast('');
     try {
       await api.post('/contact', form);
       setForm(emptyForm);
-      setStatus('Your enquiry was sent successfully.');
+      setToast('Your enquiry was sent successfully.');
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     } catch (error) {
-      setStatus(error.response?.data?.message || (error.request
+      setError(error.response?.data?.message || (error.request
         ? 'Unable to connect to the server. Please try again shortly.'
         : 'Unable to send your enquiry. Please try again.'));
     } finally { setSending(false); }
@@ -25,6 +43,7 @@ function ContactPage() {
   const change = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
   return (
     <div className="page-shell contact-layout">
+      {toast && <div className="admin-success-toast" role="status" aria-live="polite">{toast}</div>}
       <div>
         <h1>Contact Agent</h1>
         <p><strong>Agent Name:</strong> K PONRANGAM</p>
@@ -41,7 +60,7 @@ function ContactPage() {
         <input type="email" placeholder="Email" value={form.email} onChange={change('email')} />
         <input placeholder="Subject" value={form.subject} onChange={change('subject')} />
         <textarea placeholder="Message" rows="5" value={form.message} onChange={change('message')} required />
-        {status && <p className="form-status" role="status">{status}</p>}
+        {error && <p className="form-status form-status-error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? 'Sending…' : 'Send Enquiry'}</button>
       </form>
     </div>

@@ -24,7 +24,8 @@ const featureCards = [
     tag: 'Property',
     benefits: ['Residential Properties', 'Commercial Properties', 'Investment Opportunities'],
     image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80',
-    link: '/products?category=real-estate',
+    link: '/real-estate',
+    action: 'View Properties',
   },
 ];
 
@@ -65,7 +66,7 @@ function HomePage() {
         </div>
 
         <div className="feature-grid">
-          {featureCards.map(({ title, tag, benefits, image, link }) => (
+          {featureCards.map(({ title, tag, benefits, image, link, action = 'View Product' }) => (
             <Link key={title} to={link} className="feature-card product-spotlight" style={{ textDecoration: 'none' }}>
               <div className="product-card-image-wrap">
                 <img src={image} alt={title} />
@@ -81,7 +82,7 @@ function HomePage() {
                 </ul>
 
                 <div className="card-foot">
-                  <span>View Product</span>
+                  <span>{action}</span>
                   <ArrowRight size={18} />
                 </div>
               </div>

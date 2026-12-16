@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 function ServicesPage() {
   return (
     <div className="page-shell">
@@ -8,7 +10,13 @@ function ServicesPage() {
             <div className="product-card-body">
               <h3>{service}</h3>
               <p>Helpful service support for policy selection, renewals, claims, and documentation.</p>
-              <button className="btn btn-primary btn-small">View Service</button>
+              <Link
+                className="btn btn-primary btn-small"
+                to="/contact"
+                state={{ service }}
+              >
+                View Service
+              </Link>
             </div>
           </article>
         ))}
