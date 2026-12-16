@@ -13,6 +13,9 @@ const gatewayUrl = process.env.EMAIL_GATEWAY_URL?.trim()
   || 'http://127.0.0.1:2525/api/email/send';
 const gmailUser = process.env.GMAIL_USER?.trim();
 const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
+const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
+const brevoSenderName = process.env.BREVO_SENDER_NAME?.trim() || 'LIC Insurance Website';
 const gmailTransporter = gmailUser && gmailAppPassword
   ? nodemailer.createTransport({
       service: 'gmail',
@@ -37,6 +40,32 @@ export async function sendEnquiryNotification(enquiry) {
     html: `<h2>New website enquiry</h2><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(enquiry.email || '-')}</p><p><strong>Mobile:</strong> ${escapeHtml(enquiry.mobile || '-')}</p><p><strong>Subject:</strong> ${escapeHtml(subject)}</p><p><strong>Message:</strong></p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
     replyTo,
   };
+
+  // GoDaddy blocks outbound Gmail SMTP on port 465. Brevo sends over HTTPS
+  // port 443, so use it first whenever its credentials are configured.
+  if (brevoApiKey && brevoSenderEmail) {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': brevoApiKey,
+        'content-type': 'application/json',
+      },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({
+        sender: { name: brevoSenderName, email: brevoSenderEmail },
+        to: [{ email: notificationEmail }],
+        subject: email.subject,
+        htmlContent: email.html,
+        replyTo: replyTo ? { email: replyTo } : undefined,
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(`Brevo email API failed: ${result.message || `HTTP ${response.status}`}`);
+    }
+    return { sent: true, messageId: result.messageId, transport: 'brevo' };
+  }
 
   // Prefer authenticated Gmail SMTP. The GoDaddy gateway can generate a
   // random sender at the website domain, which hurts sender recognition and
