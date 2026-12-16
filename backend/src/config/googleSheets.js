@@ -4,7 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { google } from 'googleapis';
 
-const scopes = ['https://www.googleapis.com/auth/spreadsheets'];
+const scopes = [
+  'https://www.googleapis.com/auth/spreadsheets',
+  'https://www.googleapis.com/auth/drive',
+];
 const serviceAccount = process.env.GOOGLE_SERVICE_ACCOUNT_JSON_BASE64;
 let auth;
 let configurationError = null;
@@ -46,6 +49,7 @@ const sheets = google.sheets({
 });
 
 export const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+export { auth as googleAuth };
 
 export function assertGoogleSheetsConfigured() {
   if (!spreadsheetId) throw new Error('GOOGLE_SHEET_ID is missing');

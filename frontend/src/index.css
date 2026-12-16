@@ -139,6 +139,8 @@ body.health-body-theme .star-full-logo { display:block; }
 .admin-total-count { padding:5px 9px; border-radius:999px; background:#edf3f9; color:#526476; font-size:.75rem; font-weight:700; white-space:nowrap; }
 .admin-back-link { display:inline-flex; align-items:center; gap:7px; margin:0 0 14px; padding:8px 0; border:0; background:transparent; color:#075a9c; font-weight:800; cursor:pointer; }
 .admin-message { padding:10px 14px; margin:0 0 14px; border-radius:8px; background:#eef4ff; color:var(--dark-blue); }
+.admin-success-toast { position:fixed; top:20px; right:20px; z-index:2000; max-width:min(360px,calc(100vw - 40px)); padding:14px 18px; border-radius:10px; background:#157347; color:#fff; box-shadow:0 10px 30px rgba(0,0,0,.2); font-weight:700; animation:toast-in .25s ease-out; }
+@keyframes toast-in { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
 .admin-editor { background: rgba(255,255,255,.96); border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 24px; }
 .admin-editor h2 { margin-top: 0; }
 .admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

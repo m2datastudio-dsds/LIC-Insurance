@@ -1,4 +1,4 @@
-const officialHealthUrl = 'https://licindia.in/en/web/guest/health-insurance';
+const officialHealthUrl = 'https://www.starhealth.in/list-products/';
 
 export const healthProducts = [
   { id: 'individual-health-insurance', name: 'Individual Health Insurance', tag: 'Individual', category: { name: 'Health Insurance' }, shortDescription: 'Medical coverage for one person.', description: 'Individual health insurance provides medical coverage for one insured person, based on the selected benefits, sum insured, exclusions, and policy terms.', imageUrl: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80', benefits: ['Coverage for one insured person', 'Choice of suitable coverage amount', 'Eligible medical-expense support', 'Plan-specific hospitalization benefits'], officialUrl: officialHealthUrl },

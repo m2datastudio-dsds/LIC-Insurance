@@ -5,6 +5,7 @@ import api from '../services/api';
 
 export default function HealthPlanListPage() {
   const { categoryId } = useParams();
+  const isAllPlans = categoryId === 'all';
   const [category, setCategory] = useState(null);
   const [categoryLoading, setCategoryLoading] = useState(true);
   const [plans, setPlans] = useState([]);
@@ -15,19 +16,20 @@ export default function HealthPlanListPage() {
     setLoading(true);
     setCategoryLoading(true);
     Promise.all([
-      api.get('/star-health/products', { params: { planType: categoryId } }),
+      api.get('/star-health/products', { params: isAllPlans ? {} : { planType: categoryId } }),
       api.get('/star-health/plan-types'),
     ]).then(([productResponse, typeResponse]) => {
-      setCategory((typeResponse.data.data || []).find((item) => item.categorySlug === 'health-insurance' && item.slug === categoryId) || null);
-      setPlans(productResponse.data.data || []);
+      setCategory(isAllPlans ? { name: 'All Health Insurance Plans' } : (typeResponse.data.data || []).find((item) => item.categorySlug === 'health-insurance' && item.slug === categoryId) || null);
+      const uniquePlans = new Map((productResponse.data.data || []).map((plan) => [plan.officialUrl || plan.id, plan]));
+      setPlans([...uniquePlans.values()]);
     }).catch(() => {
       setPlans([]);
-      setCategory(null);
+      setCategory(isAllPlans ? { name: 'All Health Insurance Plans' } : defaultCategory(categoryId));
     }).finally(() => {
       setLoading(false);
       setCategoryLoading(false);
     });
-  }, [categoryId]);
+  }, [categoryId, isAllPlans]);
 
   if (categoryLoading) return <div className="page-shell">Loading plan type...</div>;
   if (!category) return <Navigate to="/health-insurance" replace />;
@@ -42,4 +44,16 @@ export default function HealthPlanListPage() {
       <Link to={`/official-product/star-health?url=${encodeURIComponent(item.officialUrl)}&name=${encodeURIComponent(item.name)}&number=${encodeURIComponent(item.planNumber || '')}`} className="view-details-link">View Details <ArrowRight size={17}/></Link>
     </article>)}</div>}
   </div>;
+}
+
+function defaultCategory(slug) {
+  const names = {
+    'individual-family': 'Individual & Family',
+    specialty: 'Specialised Health Plans',
+    accident: 'Personal Accident',
+    'top-up': 'Top-up & Add-on Plans',
+    travel: 'Travel Insurance',
+    'women-other': 'Women & Other Plans',
+  };
+  return names[slug] ? { name: names[slug] } : null;
 }

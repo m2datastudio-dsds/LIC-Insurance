@@ -38,18 +38,10 @@ export async function sendEnquiryNotification(enquiry) {
     replyTo,
   };
 
-  let response;
-  try {
-    response = await fetch(gatewayUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      signal: AbortSignal.timeout(30_000),
-      body: JSON.stringify({ ...email, to: [notificationEmail] }),
-    });
-  } catch (gatewayError) {
-    if (!gmailTransporter) throw gatewayError;
-
-    console.info('GoDaddy email gateway is unavailable; using Gmail SMTP fallback.');
+  // Prefer authenticated Gmail SMTP. The GoDaddy gateway can generate a
+  // random sender at the website domain, which hurts sender recognition and
+  // may cause enquiry notifications to be classified as spam.
+  if (gmailTransporter) {
     const info = await gmailTransporter.sendMail({
       ...email,
       from: `LIC Insurance Website <${gmailUser}>`,
@@ -57,6 +49,13 @@ export async function sendEnquiryNotification(enquiry) {
     });
     return { sent: true, messageId: info.messageId, transport: 'gmail' };
   }
+
+  const response = await fetch(gatewayUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({ ...email, to: [notificationEmail] }),
+  });
 
   const responseText = await response.text();
   let result;

@@ -4,6 +4,7 @@ import { sendError, sendSuccess } from '../utils/apiResponse.js';
 
 const STAR_ORIGIN = 'https://www.starhealth.in';
 const LIST_URL = `${STAR_ORIGIN}/list-products/`;
+const LIVE_CATALOG_URL = 'https://sriponrangamins.com/api/star-health/products';
 const cache = { savedAt: 0, products: [] };
 const normalize = (value = '') => value.replace(/\s+/g, ' ').trim();
 const headers = {
@@ -56,10 +57,23 @@ function parseProducts(html, linkHtml = html) {
   });
   return products.filter((item, index, all) => all.findIndex((other) => other.uin === item.uin) === index);
 }
-async function loadProducts() {
+async function loadLiveCatalogMirror() {
+  const response = await fetch(LIVE_CATALOG_URL, { headers, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`Live catalog returned ${response.status}`);
+  const payload = await response.json();
+  if (!Array.isArray(payload.data) || !payload.data.length) throw new Error('Live catalog did not return products');
+  return payload.data;
+}
+async function loadProducts(allowLiveMirror = false) {
   if (cache.products.length && Date.now() - cache.savedAt < 30 * 60 * 1000) return cache.products;
-  const [listHtml, sitemapHtml] = await Promise.all([fetchPage(LIST_URL), fetchPage(`${STAR_ORIGIN}/sitemap/`)]);
-  const products = parseProducts(listHtml, sitemapHtml);
+  let products;
+  try {
+    const [listHtml, sitemapHtml] = await Promise.all([fetchPage(LIST_URL), fetchPage(`${STAR_ORIGIN}/sitemap/`)]);
+    products = parseProducts(listHtml, sitemapHtml);
+  } catch (error) {
+    if (!allowLiveMirror) throw error;
+    products = await loadLiveCatalogMirror();
+  }
   if (!products.length) throw new Error('No products were found on the Star Health product list');
   cache.products = products; cache.savedAt = Date.now();
   return products;
@@ -91,7 +105,8 @@ export const getStarHealthPlanTypes = async (req, res) => {
 };
 export const getStarHealthProducts = async (req, res) => {
   try {
-    const products = await loadProducts();
+    const allowLiveMirror = !req.hostname.toLowerCase().endsWith('sriponrangamins.com');
+    const products = await loadProducts(allowLiveMirror);
     const filtered = req.query.planType ? products.filter((item) => item.planType === req.query.planType) : products;
     return sendSuccess(res, 'Official Star Health products fetched', filtered);
   } catch (error) { return sendError(res, 'Unable to fetch official Star Health products', 502, error.message); }

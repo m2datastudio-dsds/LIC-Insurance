@@ -1,14 +1,69 @@
-export const uploadProductImage = (req, res) => {
-  if (!req.file) return res.status(400).json({ success: false, message: 'Please select an image file.' });
-  const imageUrl = `${req.protocol}://${req.get('host')}/uploads/products/${req.file.filename}`;
-  return res.status(201).json({ success: true, message: 'Image uploaded successfully', data: { imageUrl } });
+import { deleteFromGoogleDrive, uploadToGoogleDrive } from '../services/googleDriveStore.js';
+import drive from '../config/googleDrive.js';
+
+const driveFileIdPattern = /^[A-Za-z0-9_-]+$/;
+
+export const serveDriveFile = async (req, res) => {
+  const { fileId } = req.params;
+  if (!driveFileIdPattern.test(fileId)) {
+    return res.status(400).json({ success: false, message: 'Invalid Google Drive file ID.' });
+  }
+
+  try {
+    const metadata = await drive.files.get({
+      fileId,
+      fields: 'name,mimeType',
+      supportsAllDrives: true,
+    });
+    const range = req.headers.range;
+    const response = await drive.files.get(
+      { fileId, alt: 'media', supportsAllDrives: true },
+      { responseType: 'stream', headers: range ? { Range: range } : undefined }
+    );
+
+    res.status(response.status);
+    res.setHeader('Content-Type', metadata.data.mimeType || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(metadata.data.name || fileId)}"`);
+    for (const header of ['content-length', 'content-range', 'accept-ranges']) {
+      const value = response.headers[header];
+      if (value) res.setHeader(header, value);
+    }
+    response.data.on('error', (error) => res.destroy(error));
+    return response.data.pipe(res);
+  } catch (error) {
+    const status = error.response?.status === 404 ? 404 : 502;
+    return res.status(status).json({ success: false, message: 'Unable to load Google Drive media.' });
+  }
 };
 
-export const uploadPropertyMedia = (req, res) => {
+async function uploadFiles(files) {
+  const uploaded = [];
+  try {
+    for (const file of files) uploaded.push(await uploadToGoogleDrive(file));
+    return uploaded;
+  } catch (error) {
+    await Promise.allSettled(uploaded.map((file) => deleteFromGoogleDrive(file.fileId)));
+    throw error;
+  }
+}
+
+export const uploadProductImage = async (req, res) => {
+  if (!req.file) return res.status(400).json({ success: false, message: 'Please select an image file.' });
+  try {
+    const image = await uploadToGoogleDrive(req.file);
+    return res.status(201).json({ success: true, message: 'Image uploaded successfully', data: { imageUrl: image.url, fileId: image.fileId } });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to upload image to Google Drive.', details: error.message });
+  }
+};
+
+export const uploadPropertyMedia = async (req, res) => {
   if (!req.files?.length) return res.status(400).json({ success: false, message: 'Please select photo or video files.' });
-  const media = req.files.map((file) => ({
-    url: `${req.protocol}://${req.get('host')}/uploads/properties/${file.filename}`,
-    type: file.mimetype.startsWith('video/') ? 'video' : 'image',
-  }));
-  return res.status(201).json({ success: true, message: 'Media uploaded successfully', data: media });
+  try {
+    const media = await uploadFiles(req.files);
+    return res.status(201).json({ success: true, message: 'Media uploaded successfully', data: media });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to upload media to Google Drive.', details: error.message });
+  }
 };

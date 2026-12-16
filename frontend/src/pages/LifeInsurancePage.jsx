@@ -42,7 +42,7 @@ export default function LifeInsurancePage() {
       {categories.map((category) => { const Icon = icons[category.icon] || ShieldCheck; const count = counts[category.id] || 0; return <Link className="life-category-card" to={`/life-insurance/${category.id}`} key={category.id}>
         <Icon size={25}/><h2>{category.name}</h2><p>{category.description}</p><span>Explore {count} plans <ArrowRight size={15}/></span>
       </Link>; })}
-      <Link className="life-category-card view-all-card" to="/life-insurance/endowment"><HeartHandshake size={30}/><h2>View All Plans</h2><p>Compare all our insurance offerings.</p></Link>
+      <Link className="life-category-card view-all-card" to="/life-insurance/all"><HeartHandshake size={30}/><h2>View All Plans</h2><p>Compare all our insurance offerings.</p></Link>
     </div>
     <section className="support-section"><h2>LIC Services & Forms</h2><div className="support-carousel"><div className="support-grid" style={{ '--support-index': supportIndex }}>{services.map((service) => service.url ? <a href={service.url} target="_blank" rel="noreferrer" key={service.id || service.name} title={service.description}><HeartHandshake size={22}/><span>{service.name}</span></a> : <Link to="/contact" key={service.id || service.name}><HeartHandshake size={22}/><span>{service.name}</span></Link>)}</div></div></section>
   </div>;

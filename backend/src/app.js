@@ -47,14 +47,22 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       // The site uses remote product and marketing images from Unsplash and
-      // stores uploaded images in Cloudinary. Helmet otherwise defaults to
-      // `img-src 'self' data:`, which makes browsers block those valid URLs.
+      // Product/property media can be hosted by Google Drive or Cloudinary.
+      // Helmet otherwise blocks those remote images and videos.
       imgSrc: [
         "'self'",
         'data:',
         'blob:',
         'https://images.unsplash.com',
         'https://res.cloudinary.com',
+        'https://drive.google.com',
+        'https://*.googleusercontent.com',
+      ],
+      mediaSrc: [
+        "'self'",
+        'blob:',
+        'https://drive.google.com',
+        'https://*.googleusercontent.com',
       ],
     },
   },

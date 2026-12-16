@@ -65,7 +65,7 @@ export default function HealthInsurancePage() {
       {planTypes.map((planType) => <Link className="life-category-card" to={`/health-insurance/${planType.slug}`} key={planType.id}>
         <HeartPulse size={25}/><h2>{planType.name}</h2><p>{planType.description || 'Explore available health insurance products in this category.'}</p><span>{productsLoaded ? `Explore ${counts[planType.slug] || 0} plans` : 'Loading plan count…'} <ArrowRight size={15}/></span>
       </Link>)}
-      {planTypes[0] && <Link className="life-category-card view-all-card" to={`/health-insurance/${planTypes[0].slug}`}><ShieldCheck size={30}/><h2>View All Plans</h2><p>Compare all Health Insurance offerings.</p></Link>}
+      <Link className="life-category-card view-all-card" to="/health-insurance/all"><ShieldCheck size={30}/><h2>View All Plans</h2><p>Compare all Health Insurance offerings.</p></Link>
     </div>
     <section className="support-section"><h2>Health Insurance Services</h2>{services.length ? <div className="support-carousel"><div className="support-grid" style={{ '--support-index': supportIndex }}>{services.map((service) => <Link to="/contact" key={service.id || service.name}><HeartHandshake size={22}/><span>{service.name}</span></Link>)}</div></div> : <div className="catalog-empty"><HeartHandshake size={34}/><h2>No health services added yet</h2></div>}</section>
   </div>;

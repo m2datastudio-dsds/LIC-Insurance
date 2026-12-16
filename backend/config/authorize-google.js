@@ -18,6 +18,7 @@ const tokenPath = path.join(
 
 const scopes = [
   'https://www.googleapis.com/auth/spreadsheets',
+  'https://www.googleapis.com/auth/drive',
 ];
 
 async function authorize() {

@@ -24,6 +24,7 @@ export default function AdminRealEstatePage() {
   const recordedChunksRef = useRef([]);
   const discardRecordingRef = useRef(false);
   const [message, setMessage] = useState('');
+  const [toast, setToast] = useState(location.state?.toast || '');
   const [saving, setSaving] = useState(false);
   const token = localStorage.getItem('adminToken');
   const client = useMemo(() => createAuthenticatedApi(token), [token]);
@@ -44,6 +45,16 @@ export default function AdminRealEstatePage() {
   }, [client, editId, navigate]);
 
   useEffect(() => { if (!token) navigate('/admin/login'); else load(); }, [load, navigate, token]);
+  useEffect(() => {
+    if (!location.state?.toast) return;
+    setToast(location.state.toast);
+    navigate(location.pathname, { replace: true, state: {} });
+  }, [location.pathname, location.state?.toast, navigate]);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const setArea = (value) => setForm((current) => ({ ...current, area: value, price: value && current.pricePerSqFt ? String(Number(value) * Number(current.pricePerSqFt)) : current.price }));
@@ -152,7 +163,7 @@ export default function AdminRealEstatePage() {
       const { pricePerSqFt: _pricePerSqFt, ...propertyFields } = form;
       const payload = { ...propertyFields, media, amenities: form.amenities.split('\n').map((x) => x.trim()).filter(Boolean) };
       if (editId) await client.put(`/properties/${editId}`, payload); else await client.post('/properties', payload);
-      navigate('/admin/real-estate');
+      navigate('/admin/real-estate', { state: { toast: editId ? 'Property updated successfully.' : 'Property added successfully.' } });
     } catch (error) { setMessage(error.response?.data?.message || 'Unable to save property.'); }
     finally { setSaving(false); }
   };
@@ -162,7 +173,7 @@ export default function AdminRealEstatePage() {
   };
   const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value));
 
-  return <div className={`admin-shell ${isForm ? 'admin-form-page' : 'admin-dashboard-list'}`}><div className="admin-workspace">
+  return <div className={`admin-shell ${isForm ? 'admin-form-page' : 'admin-dashboard-list'}`}>{toast && <div className="admin-success-toast" role="status" aria-live="polite">{toast}</div>}<div className="admin-workspace">
     <aside className="admin-sidebar"><p>MANAGEMENT</p>
       <button className="active" onClick={() => navigate('/admin/real-estate')}><Building2 size={19}/><span>Real Estate<small>{properties.length} properties</small></span></button>
       <button onClick={() => navigate('/admin/enquiries')}><Mail size={19}/><span>Inbox<small>Customer enquiries</small></span></button>

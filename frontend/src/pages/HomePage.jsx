@@ -36,7 +36,7 @@ function HomePage() {
           <h1>Protect Your Future.<br />Secure Your Family.<br />Build Your Wealth.</h1>
           <p>Get professional assistance for health insurance, life insurance, and real estate solutions tailored to your long-term goals.</p>
           <div className="hero-actions">
-            <Link className="btn btn-primary" to="/products">Get a Quote</Link>
+            <Link className="btn btn-primary" to="/contact">Get a Quote</Link>
             <Link className="btn btn-light" to="/services">Explore Services</Link>
           </div>
           <div className="trust-row">
